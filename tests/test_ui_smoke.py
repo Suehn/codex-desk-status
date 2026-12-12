@@ -39,6 +39,8 @@ class UiSmoke(unittest.TestCase):
         snaps = {r: svc.snapshot(manual_id=ids[r], include_sessions=True) for r in ROLES}
         speed_root = os.path.join(cls.tmp, "speed-tiers")
         for n, (role, model, tier) in enumerate((
+                ("astra-63", "gpt-6.3-astra", "default"),
+                ("astra-63-fast", "gpt-6.3-astra", "priority"),
                 ("sol-62", "gpt-6.2-sol", "default"),
                 ("sol-62-ultrafast", "gpt-6.2-sol", "ultrafast"),
                 ("ultrafast", "gpt-6.1-sol", "ultrafast"),
@@ -304,6 +306,19 @@ class UiSmoke(unittest.TestCase):
         self.assertIn("$0.69", s["session"]["text"])
         for card in ("session", "cache", "speed"):
             self.assertIn("Ultrafast", s[card]["text"])
+
+    def test_astra_63_standard_and_fast_display_session_and_cache_costs(self):
+        for role, price, saved in (("astra-63", "$0.46", "$0.38"), ("astra-63-fast", "$0.92", "$0.76")):
+            with self.subTest(role=role):
+                s = self.out[role]
+                self.assertEqual(s["errors"], [])
+                self.assertIn("gpt-6.3-astra", s["session"]["text"])
+                self.assertIn("API 价估算", s["session"]["text"])
+                self.assertIn(price, s["session"]["text"])
+                self.assertIn("本次节省" + saved, s["cache"]["text"])
+                if role == "astra-63-fast":
+                    for card in ("session", "cache", "speed"):
+                        self.assertIn("Fast", s[card]["text"])
 
     def test_sol_62_standard_displays_session_cost(self):
         s = self.out["sol-62"]

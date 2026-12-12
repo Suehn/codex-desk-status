@@ -21,14 +21,19 @@ from __future__ import annotations
 
 from typing import Any, Dict, NamedTuple, Optional, Tuple
 
-PRICES_AS_OF = "2026-11-18"
+PRICES_AS_OF = "2026-12-12"
 # https://developers.openai.com/api/docs/pricing (Standard, Fast, Ultrafast)
+# https://developers.openai.com/api/docs/models/gpt-6.3-astra (Standard and Fast only)
 # https://learn.chatgpt.com/docs/pricing#speed-multipliers (GPT-6.2 included usage)
 
 Rates = Tuple[float, float, Optional[float], float]
 
 # GPT-6.2 Ultrafast uses six times each corresponding Standard rate.
 TABLE: Dict[str, Dict[str, Any]] = {
+    "gpt-6.3-astra": {
+        "std": (8, 0.4, 10, 40), "fast": (16, 0.8, 20, 80),
+        "long_above": 272_000, "std_long": (16, 0.8, 20, 60), "fast_long": (32, 1.6, 40, 120),
+    },
     "gpt-6.2-astra": {
         "std": (8, 0.4, 10, 40), "fast": (16, 0.8, 20, 80), "ultrafast": (48, 2.4, 60, 240),
         "long_above": 272_000, "std_long": (16, 0.8, 20, 60), "fast_long": (32, 1.6, 40, 120),

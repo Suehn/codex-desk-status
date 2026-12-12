@@ -18,6 +18,8 @@
 
 内置价表在 `server/desk_status/pricing.py`。响应按所属轮次的模型和速度档位取价。`default` 和 `standard` 对应标准档，`priority` 和 `fast` 对应 Fast，`ultrafast` 对应 Ultrafast。采用长上下文费率的模型按单次请求判断，输入超过 272,000 tokens 时，整次请求按长上下文费率计算。价表未收录的型号和档位组合显示为未计价。
 
+[GPT-6.3 Astra](https://developers.openai.com/api/docs/models/gpt-6.3-astra) 支持标准档和 Fast，不支持 Ultrafast。按每百万 tokens 计，标准档短上下文的输入、缓存读取、30 分钟缓存写入和输出分别为 8、0.40、10 和 40 美元，长上下文分别为 16、0.80、20 和 60 美元。Fast 各项费率均为标准档的 2 倍。下次请求的预估输入若超过 272,000 tokens，面板会用长上下文费率估算下一次费用，已完成的请求仍按各自的实际输入量计价。[OpenAI API 价表](https://developers.openai.com/api/docs/pricing)
+
 GPT-6.2 Astra 与 Sol 的 Ultrafast 费用参考值按订阅内额度倍数折算。输入、缓存读写和输出均采用对应的标准 API 价 ×6。该规则用于历史响应和下次请求的缓存估算。GPT-6.2 Astra for Law 采用标准档的公开费率，官方确认该价格至少持续到 2026-12-31。[Codex 官方定价](https://learn.chatgpt.com/docs/pricing?codex-pricing-speed=ultrafast#speed-multipliers) · [OpenAI API 价表](https://developers.openai.com/api/docs/pricing)
 
 缓存用量缺失时，按已记录的缓存用量和剩余的未缓存输入估算，面板会标明假设。输入或输出用量缺失时，金额只包含已记录的部分，面板标明「不完整」。多代理合计中若有线程未计价或用量不全，显示「已计价」。

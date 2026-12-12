@@ -26,8 +26,10 @@ def total_cost(session):
 
 
 class PricingRules(unittest.TestCase):
-    def test_gpt_62_rates_and_context_boundary(self):
+    def test_gpt_63_and_62_rates_and_context_boundary(self):
         for model, tier, short, long in (
+            ("gpt-6.3-astra", "default", (8, 0.4, 10, 40), (16, 0.8, 20, 60)),
+            ("gpt-6.3-astra", "fast", (16, 0.8, 20, 80), (32, 1.6, 40, 120)),
             ("gpt-6.2-astra", "standard", (8, 0.4, 10, 40), (16, 0.8, 20, 60)),
             ("gpt-6.2-astra", "priority", (16, 0.8, 20, 80), (32, 1.6, 40, 120)),
             ("gpt-6.2-sol", "default", (2, 0.1, 2.5, 10), (4, 0.2, 5, 15)),
@@ -39,6 +41,30 @@ class PricingRules(unittest.TestCase):
                 long_rate = pricing.rate_for(model, tier, 272_001)
                 self.assertEqual((short_rate[:4], short_rate.long), (short, False))
                 self.assertEqual((long_rate[:4], long_rate.long), (long, True))
+
+    def test_astra_63_speed_switch_and_next_prompt_crossing_272k(self):
+        model = "gpt-6.3-astra"
+        rollout = Rollout(fixture_uuid(680))
+        rollout.start_turn(model=model, window=380_000)
+        rollout.thread_settings(model, "high", "default")
+        rollout.usage(inp=100_000, cached=50_000, out=1_000, window=380_000)
+        rollout.thread_settings(model, "high", "priority")
+        rollout.usage(inp=272_000, cached=200_000, out=1_000, window=380_000)
+
+        with tempfile.TemporaryDirectory() as root:
+            rollout.write(root)
+            service = StatusService(SessionIndex([root]), GitCache(enabled=False))
+            session = service.snapshot(manual_id=rollout.id)["session"]
+
+        self.assertAlmostEqual(session["timeline"][0][1], 0.46)
+        self.assertAlmostEqual(session["timeline"][1][1], 1.392)
+        self.assertAlmostEqual(total_cost(session), 1.852)
+        estimate = session["cache"]["estimate"]
+        self.assertTrue(estimate["long"])
+        self.assertEqual(estimate["rate"]["tier"], "fast")
+        self.assertAlmostEqual(estimate["saved"]["paid"], 1.312)
+        self.assertAlmostEqual(estimate["warm"], 0.4672)
+        self.assertAlmostEqual(estimate["coldWritten"], 10.92)
 
     def test_gpt_62_snapshot_applies_six_times_to_earlier_responses(self):
         model = "gpt-6.2-sol"
@@ -88,7 +114,8 @@ class PricingRules(unittest.TestCase):
                         self.assertAlmostEqual(accelerated[part], regular[part] * 6)
 
     def test_unlisted_model_tiers_are_unpriced_instead_of_standard(self):
-        for model, tier in (("gpt-6.2-astra-law", "fast"), ("gpt-6.2-astra-law", "ultrafast"),
+        for model, tier in (("gpt-6.3-astra", "ultrafast"),
+                            ("gpt-6.2-astra-law", "fast"), ("gpt-6.2-astra-law", "ultrafast"),
                             ("gpt-6.1-terra", "ultrafast"), ("gpt-6-astra", "future-tier"),
                             ("gpt-5.1", "fast")):
             self.assertIsNone(pricing.rate_for(model, tier, 1000))
